@@ -1,0 +1,90 @@
+import { Link, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Compass, Menu, X } from "lucide-react";
+import { useState } from "react";
+
+const Navbar = () => {
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isLanding = location.pathname === "/";
+
+  const navLinks = [
+    { to: "/", label: "Home" },
+    { to: "/customer/dashboard", label: "Explore" },
+    { to: "/vendor/dashboard", label: "For Vendors" },
+  ];
+
+  return (
+    <header className={cn(
+      "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+      isLanding ? "bg-transparent" : "bg-background/80 backdrop-blur-md border-b border-border/50"
+    )}>
+      <div className="container mx-auto flex items-center justify-between h-16 px-4">
+        <Link to="/" className="flex items-center gap-2">
+          <Compass className="h-7 w-7 text-primary" />
+          <span className="font-display text-xl font-bold text-foreground">
+            Voyageur
+          </span>
+        </Link>
+
+        <nav className="hidden md:flex items-center gap-6">
+          {navLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={cn(
+                "text-sm font-medium transition-colors hover:text-primary",
+                location.pathname === link.to ? "text-primary" : "text-muted-foreground"
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="hidden md:flex items-center gap-3">
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/auth/login">Sign In</Link>
+          </Button>
+          <Button variant="hero" size="sm" asChild>
+            <Link to="/auth/signup">Get Started</Link>
+          </Button>
+        </div>
+
+        <button
+          className="md:hidden text-foreground"
+          onClick={() => setMobileOpen(!mobileOpen)}
+        >
+          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      </div>
+
+      {mobileOpen && (
+        <div className="md:hidden bg-background/95 backdrop-blur-md border-b border-border px-4 py-4 space-y-3">
+          {navLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              onClick={() => setMobileOpen(false)}
+              className="block text-sm font-medium text-muted-foreground hover:text-primary"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <div className="flex gap-2 pt-2">
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/auth/login">Sign In</Link>
+            </Button>
+            <Button variant="hero" size="sm" asChild>
+              <Link to="/auth/signup">Get Started</Link>
+            </Button>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};
+
+export default Navbar;
