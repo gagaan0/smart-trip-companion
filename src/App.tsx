@@ -13,6 +13,10 @@ import HotelPage from "./pages/HotelPage";
 import GuidePage from "./pages/GuidePage";
 import BillingPage from "./pages/BillingPage";
 import ProfilePage from "./pages/ProfilePage";
+import TripsPage from "./pages/TripsPage";
+import WeatherPage from "./pages/WeatherPage";
+import EmergencyPage from "./pages/EmergencyPage";
+import AssistantPage from "./pages/AssistantPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +37,10 @@ const App = () => (
           <Route path="/customer/guide" element={<GuidePage />} />
           <Route path="/customer/billing" element={<BillingPage />} />
           <Route path="/customer/profile" element={<ProfilePage />} />
+          <Route path="/customer/trips" element={<TripsPage />} />
+          <Route path="/customer/weather" element={<WeatherPage />} />
+          <Route path="/customer/emergency" element={<EmergencyPage />} />
+          <Route path="/customer/assistant" element={<AssistantPage />} />
           <Route path="/vendor/dashboard" element={<VendorDashboard />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
