@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/hooks/useAuth";
 import Landing from "./pages/Landing";
 import AuthLogin from "./pages/AuthLogin";
 import AuthSignup from "./pages/AuthSignup";
@@ -24,27 +25,29 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/auth/login" element={<AuthLogin />} />
-          <Route path="/auth/signup" element={<AuthSignup />} />
-          <Route path="/customer/dashboard" element={<CustomerDashboard />} />
-          <Route path="/customer/booking" element={<BookingPage />} />
-          <Route path="/customer/hotels" element={<HotelPage />} />
-          <Route path="/customer/guide" element={<GuidePage />} />
-          <Route path="/customer/billing" element={<BillingPage />} />
-          <Route path="/customer/profile" element={<ProfilePage />} />
-          <Route path="/customer/trips" element={<TripsPage />} />
-          <Route path="/customer/weather" element={<WeatherPage />} />
-          <Route path="/customer/emergency" element={<EmergencyPage />} />
-          <Route path="/customer/assistant" element={<AssistantPage />} />
-          <Route path="/vendor/dashboard" element={<VendorDashboard />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      <AuthProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/auth/login" element={<AuthLogin />} />
+            <Route path="/auth/signup" element={<AuthSignup />} />
+            <Route path="/customer/dashboard" element={<CustomerDashboard />} />
+            <Route path="/customer/booking" element={<BookingPage />} />
+            <Route path="/customer/hotels" element={<HotelPage />} />
+            <Route path="/customer/guide" element={<GuidePage />} />
+            <Route path="/customer/billing" element={<BillingPage />} />
+            <Route path="/customer/profile" element={<ProfilePage />} />
+            <Route path="/customer/trips" element={<TripsPage />} />
+            <Route path="/customer/weather" element={<WeatherPage />} />
+            <Route path="/customer/emergency" element={<EmergencyPage />} />
+            <Route path="/customer/assistant" element={<AssistantPage />} />
+            <Route path="/vendor/dashboard" element={<VendorDashboard />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
