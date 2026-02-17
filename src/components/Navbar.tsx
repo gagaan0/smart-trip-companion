@@ -1,35 +1,20 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Compass, Menu, X, LogOut } from "lucide-react";
+import { Compass, Menu, X } from "lucide-react";
 import { useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
 
 const Navbar = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, role, profile, signOut } = useAuth();
 
   const isLanding = location.pathname === "/";
 
-  const navLinks = user
-    ? role === "vendor"
-      ? [{ to: "/vendor/dashboard", label: "Dashboard" }]
-      : [
-          { to: "/customer/dashboard", label: "Dashboard" },
-          { to: "/customer/assistant", label: "AI Assistant" },
-        ]
-    : [
-        { to: "/", label: "Home" },
-        { to: "/customer/dashboard", label: "Explore" },
-        { to: "/vendor/dashboard", label: "For Vendors" },
-      ];
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/");
-  };
+  const navLinks = [
+    { to: "/", label: "Home" },
+    { to: "/customer/dashboard", label: "Explore" },
+    { to: "/vendor/dashboard", label: "For Vendors" },
+  ];
 
   return (
     <header className={cn(
@@ -39,7 +24,9 @@ const Navbar = () => {
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
         <Link to="/" className="flex items-center gap-2">
           <Compass className="h-7 w-7 text-primary" />
-          <span className="font-display text-xl font-bold text-foreground">Voyageur</span>
+          <span className="font-display text-xl font-bold text-foreground">
+            Voyageur
+          </span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6">
@@ -58,26 +45,18 @@ const Navbar = () => {
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
-          {user ? (
-            <>
-              <span className="text-sm text-muted-foreground">{profile?.full_name || user.email}</span>
-              <Button variant="ghost" size="sm" onClick={handleSignOut}>
-                <LogOut className="h-4 w-4 mr-1" /> Sign Out
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/auth/login">Sign In</Link>
-              </Button>
-              <Button variant="hero" size="sm" asChild>
-                <Link to="/auth/signup">Get Started</Link>
-              </Button>
-            </>
-          )}
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/auth/login">Sign In</Link>
+          </Button>
+          <Button variant="hero" size="sm" asChild>
+            <Link to="/auth/signup">Get Started</Link>
+          </Button>
         </div>
 
-        <button className="md:hidden text-foreground" onClick={() => setMobileOpen(!mobileOpen)}>
+        <button
+          className="md:hidden text-foreground"
+          onClick={() => setMobileOpen(!mobileOpen)}
+        >
           {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
@@ -85,21 +64,22 @@ const Navbar = () => {
       {mobileOpen && (
         <div className="md:hidden bg-background/95 backdrop-blur-md border-b border-border px-4 py-4 space-y-3">
           {navLinks.map((link) => (
-            <Link key={link.to} to={link.to} onClick={() => setMobileOpen(false)} className="block text-sm font-medium text-muted-foreground hover:text-primary">
+            <Link
+              key={link.to}
+              to={link.to}
+              onClick={() => setMobileOpen(false)}
+              className="block text-sm font-medium text-muted-foreground hover:text-primary"
+            >
               {link.label}
             </Link>
           ))}
           <div className="flex gap-2 pt-2">
-            {user ? (
-              <Button variant="ghost" size="sm" onClick={handleSignOut}>
-                <LogOut className="h-4 w-4 mr-1" /> Sign Out
-              </Button>
-            ) : (
-              <>
-                <Button variant="ghost" size="sm" asChild><Link to="/auth/login">Sign In</Link></Button>
-                <Button variant="hero" size="sm" asChild><Link to="/auth/signup">Get Started</Link></Button>
-              </>
-            )}
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/auth/login">Sign In</Link>
+            </Button>
+            <Button variant="hero" size="sm" asChild>
+              <Link to="/auth/signup">Get Started</Link>
+            </Button>
           </div>
         </div>
       )}
