@@ -1,20 +1,36 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Compass, Menu, X } from "lucide-react";
+import { Compass, Menu, X, LogOut, User } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Navbar = () => {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, role, signOut } = useAuth();
+  const navigate = useNavigate();
 
   const isLanding = location.pathname === "/";
 
-  const navLinks = [
-    { to: "/", label: "Home" },
-    { to: "/customer/dashboard", label: "Explore" },
-    { to: "/vendor/dashboard", label: "For Vendors" },
-  ];
+  const navLinks = user
+    ? role === "vendor"
+      ? [{ to: "/vendor/dashboard", label: "Dashboard" }]
+      : [
+          { to: "/customer/dashboard", label: "Dashboard" },
+          { to: "/customer/assistant", label: "AI Assistant" },
+          { to: "/customer/hotels", label: "Hotels" },
+        ]
+    : [
+        { to: "/", label: "Home" },
+        { to: "/customer/dashboard", label: "Explore" },
+        { to: "/vendor/dashboard", label: "For Vendors" },
+      ];
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
 
   return (
     <header className={cn(
@@ -24,9 +40,7 @@ const Navbar = () => {
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
         <Link to="/" className="flex items-center gap-2">
           <Compass className="h-7 w-7 text-primary" />
-          <span className="font-display text-xl font-bold text-foreground">
-            Voyageur
-          </span>
+          <span className="font-display text-xl font-bold text-foreground">Voyageur</span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6">
@@ -45,12 +59,29 @@ const Navbar = () => {
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/auth/login">Sign In</Link>
-          </Button>
-          <Button variant="hero" size="sm" asChild>
-            <Link to="/auth/signup">Get Started</Link>
-          </Button>
+          {user ? (
+            <>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to={role === "vendor" ? "/vendor/dashboard" : "/customer/profile"}>
+                  <User className="h-4 w-4 mr-2" />
+                  Profile
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleSignOut}>
+                <LogOut className="h-4 w-4 mr-2" />
+                Sign Out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/auth/login">Sign In</Link>
+              </Button>
+              <Button variant="hero" size="sm" asChild>
+                <Link to="/auth/signup">Get Started</Link>
+              </Button>
+            </>
+          )}
         </div>
 
         <button
@@ -74,12 +105,20 @@ const Navbar = () => {
             </Link>
           ))}
           <div className="flex gap-2 pt-2">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/auth/login">Sign In</Link>
-            </Button>
-            <Button variant="hero" size="sm" asChild>
-              <Link to="/auth/signup">Get Started</Link>
-            </Button>
+            {user ? (
+              <Button variant="outline" size="sm" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
+                <LogOut className="h-4 w-4 mr-2" /> Sign Out
+              </Button>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/auth/login" onClick={() => setMobileOpen(false)}>Sign In</Link>
+                </Button>
+                <Button variant="hero" size="sm" asChild>
+                  <Link to="/auth/signup" onClick={() => setMobileOpen(false)}>Get Started</Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       )}

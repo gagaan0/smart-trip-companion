@@ -1,9 +1,10 @@
-import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
 import {
   Plane, Hotel, Compass, CreditCard, Map, User, Shield, Bot,
   ArrowRight, Cloud, Calendar
 } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const modules = [
   { icon: Plane, title: "Booking", desc: "AI itineraries, transport booking & cost estimation", to: "/customer/booking", color: "text-primary" },
@@ -17,13 +18,19 @@ const modules = [
 ];
 
 const CustomerDashboard = () => {
+  const { user } = useAuth();
+  const firstName = user?.user_metadata?.full_name?.split(" ")[0] || "Traveler";
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-24 pb-16 container mx-auto px-4">
         <div className="mb-10">
           <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">
-            Good morning, Traveler 👋
+            {greeting}, {firstName} 👋
           </h1>
           <p className="text-muted-foreground text-lg">
             What would you like to explore today?
