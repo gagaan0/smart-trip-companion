@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Compass, Mail, Lock, User, Phone, ArrowRight } from "lucide-react";
+import { Compass, Mail, Lock, ArrowRight } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const AuthLogin = () => {
   const [searchParams] = useSearchParams();
@@ -11,10 +13,31 @@ const AuthLogin = () => {
   const [role, setRole] = useState<"customer" | "vendor">(roleParam === "vendor" ? "vendor" : "customer");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Will integrate with Cloud auth
+    setLoading(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      toast.error(error.message);
+      setLoading(false);
+      return;
+    }
+    // Check role and redirect
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    if (roleData?.role === "vendor") {
+      navigate("/vendor/dashboard");
+    } else {
+      navigate("/customer/dashboard");
+    }
+    setLoading(false);
   };
 
   return (
@@ -71,6 +94,7 @@ const AuthLogin = () => {
                   className="pl-10"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  required
                 />
               </div>
             </div>
@@ -85,11 +109,12 @@ const AuthLogin = () => {
                   className="pl-10"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  required
                 />
               </div>
             </div>
-            <Button variant="hero" className="w-full py-5" type="submit">
-              Sign In <ArrowRight className="ml-2 h-4 w-4" />
+            <Button variant="hero" className="w-full py-5" type="submit" disabled={loading}>
+              {loading ? "Signing in..." : "Sign In"} {!loading && <ArrowRight className="ml-2 h-4 w-4" />}
             </Button>
           </form>
 

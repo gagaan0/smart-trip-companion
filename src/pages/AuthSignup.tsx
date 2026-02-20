@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Compass, Mail, Lock, User, Phone, ArrowRight } from "lucide-react";
+import { Compass, Mail, Lock, User, Phone, Building, ArrowRight } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const AuthSignup = () => {
   const [searchParams] = useSearchParams();
@@ -13,9 +15,45 @@ const AuthSignup = () => {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    setLoading(true);
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: name,
+          phone,
+          role,
+          business_name: role === "vendor" ? name : undefined,
+        },
+        emailRedirectTo: window.location.origin,
+      },
+    });
+
+    if (error) {
+      toast.error(error.message);
+      setLoading(false);
+      return;
+    }
+
+    if (data.user && !data.session) {
+      toast.success("Check your email to confirm your account!");
+      navigate("/auth/login");
+    } else if (data.session) {
+      toast.success("Account created successfully!");
+      navigate(role === "vendor" ? "/vendor/dashboard" : "/customer/dashboard");
+    }
+    setLoading(false);
   };
 
   return (
@@ -69,15 +107,19 @@ const AuthSignup = () => {
                 {role === "vendor" ? "Business Name" : "Full Name"}
               </Label>
               <div className="relative mt-1.5">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="name" placeholder={role === "vendor" ? "Your Hotel" : "John Doe"} className="pl-10" value={name} onChange={(e) => setName(e.target.value)} />
+                {role === "vendor" ? (
+                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                )}
+                <Input id="name" placeholder={role === "vendor" ? "Your Hotel / Business" : "John Doe"} className="pl-10" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
             </div>
             <div>
               <Label htmlFor="email" className="text-sm font-medium">Email</Label>
               <div className="relative mt-1.5">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="email" type="email" placeholder="you@example.com" className="pl-10" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input id="email" type="email" placeholder="you@example.com" className="pl-10" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
             </div>
             <div>
@@ -91,11 +133,11 @@ const AuthSignup = () => {
               <Label htmlFor="password" className="text-sm font-medium">Password</Label>
               <div className="relative mt-1.5">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="password" type="password" placeholder="••••••••" className="pl-10" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input id="password" type="password" placeholder="••••••••" className="pl-10" value={password} onChange={(e) => setPassword(e.target.value)} required />
               </div>
             </div>
-            <Button variant="hero" className="w-full py-5" type="submit">
-              Create Account <ArrowRight className="ml-2 h-4 w-4" />
+            <Button variant="hero" className="w-full py-5" type="submit" disabled={loading}>
+              {loading ? "Creating account..." : "Create Account"} {!loading && <ArrowRight className="ml-2 h-4 w-4" />}
             </Button>
           </form>
 
