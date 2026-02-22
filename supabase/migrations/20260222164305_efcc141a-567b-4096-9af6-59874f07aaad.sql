@@ -1,0 +1,21 @@
+
+-- Create the auth trigger that was missing
+CREATE OR REPLACE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- Seed monument data
+INSERT INTO public.monuments (name, city, country, description, latitude, longitude, image_url) VALUES
+  ('Eiffel Tower', 'Paris', 'France', 'An iconic iron lattice tower on the Champ de Mars, built in 1889 as the entrance arch for the 1889 World''s Fair. Standing at 330 metres tall, it is one of the most visited monuments in the world.', 48.8584, 2.2945, 'https://images.unsplash.com/photo-1543349689-9a4d426bee8e?w=800&auto=format'),
+  ('Colosseum', 'Rome', 'Italy', 'An oval amphitheatre in the centre of Rome, the largest ancient amphitheatre ever built. Construction began under Emperor Vespasian in AD 72 and was completed in AD 80.', 41.8902, 12.4922, 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800&auto=format'),
+  ('Sagrada Família', 'Barcelona', 'Spain', 'A large unfinished Roman Catholic minor basilica designed by Catalan architect Antoni Gaudí. Construction began in 1882 and is expected to be completed in 2026.', 41.4036, 2.1744, 'https://images.unsplash.com/photo-1583779457094-ab2ca5e3e1a4?w=800&auto=format'),
+  ('Acropolis of Athens', 'Athens', 'Greece', 'An ancient citadel located on a rocky outcrop above Athens, containing the remains of several ancient buildings of great architectural and historic significance, the most famous being the Parthenon.', 37.9715, 23.7267, 'https://images.unsplash.com/photo-1603565816030-6b389eeb23cb?w=800&auto=format'),
+  ('Big Ben', 'London', 'United Kingdom', 'The nickname for the Great Bell of the clock at the north end of the Palace of Westminster in London. It is one of the most recognisable symbols of the United Kingdom.', 51.5007, -0.1246, 'https://images.unsplash.com/photo-1529655683826-aba9b3e77383?w=800&auto=format'),
+  ('Taj Mahal', 'Agra', 'India', 'An ivory-white marble mausoleum on the south bank of the Yamuna river. It was commissioned in 1632 by the Mughal emperor Shah Jahan to house the tomb of his favourite wife, Mumtaz Mahal.', 27.1751, 78.0421, 'https://images.unsplash.com/photo-1564507592333-c60657eea523?w=800&auto=format'),
+  ('Machu Picchu', 'Cusco Region', 'Peru', 'A 15th-century Inca citadel, located in the Eastern Cordillera of southern Peru, on a 2,430-metre mountain ridge. It is one of the most famous and spectacular sets of ruins in the Americas.', -13.1631, -72.5450, 'https://images.unsplash.com/photo-1526392060635-9d6019884377?w=800&auto=format'),
+  ('Great Wall of China', 'Beijing', 'China', 'A series of fortifications built across the historical northern borders of ancient Chinese states and Imperial China. The Ming Dynasty walls stretch over 8,850 km.', 40.4319, 116.5704, 'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&auto=format'),
+  ('Statue of Liberty', 'New York', 'United States', 'A colossal neoclassical sculpture on Liberty Island in New York Harbor. A gift from France to the United States, dedicated on October 28, 1886, as a symbol of freedom and democracy.', 40.6892, -74.0445, 'https://images.unsplash.com/photo-1565023685032-9db2cb6d9dbe?w=800&auto=format'),
+  ('Sydney Opera House', 'Sydney', 'Australia', 'A multi-venue performing arts centre in Sydney. It is one of the 20th century''s most famous and distinctive buildings, designed by Danish architect Jørn Utzon, opened in 1973.', -33.8568, 151.2153, 'https://images.unsplash.com/photo-1523059623039-a9ed027d0e0c?w=800&auto=format'),
+  ('Petra', 'Ma''an', 'Jordan', 'A famous archaeological city known for its rock-cut architecture and water conduit system. Established in the 4th century BC as the capital city of the Nabataean Kingdom.', 30.3285, 35.4444, 'https://images.unsplash.com/photo-1548786811-4d3a3db3d47d?w=800&auto=format'),
+  ('Angkor Wat', 'Siem Reap', 'Cambodia', 'A temple complex and the largest religious monument in the world. Originally constructed as a Hindu temple dedicated to the god Vishnu for the Khmer Empire, it was gradually transformed into a Buddhist temple.', 13.4125, 103.8670, 'https://images.unsplash.com/photo-1583417267826-aebc4d1537bf?w=800&auto=format')
+ON CONFLICT DO NOTHING;

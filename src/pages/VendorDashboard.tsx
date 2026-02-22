@@ -1,12 +1,24 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import {
-  Hotel, Plus, BarChart3, CalendarCheck, DollarSign,
+  Hotel, Plus, CalendarCheck, DollarSign,
   Star, ArrowRight, TrendingUp, Users, Loader2, Building
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 type Stats = {
   listings: number;
@@ -29,56 +41,82 @@ const VendorDashboard = () => {
   const [stats, setStats] = useState<Stats>({ listings: 0, bookings: 0, revenue: 0, avgRating: 0 });
   const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
   const [vendorName, setVendorName] = useState("Vendor");
+  const [vendorId, setVendorId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  // Add listing form
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [formName, setFormName] = useState("");
+  const [formCity, setFormCity] = useState("");
+  const [formCountry, setFormCountry] = useState("");
+  const [formDescription, setFormDescription] = useState("");
+  const [formSaving, setFormSaving] = useState(false);
+
+  const fetchData = async () => {
     if (!user) return;
-    const fetchData = async () => {
-      // Get vendor record
-      const { data: vendor } = await supabase
-        .from("vendors")
-        .select("id, business_name")
-        .eq("profile_id", user.id)
-        .maybeSingle();
+    const { data: vendor } = await supabase
+      .from("vendors")
+      .select("id, business_name")
+      .eq("profile_id", user.id)
+      .maybeSingle();
 
-      if (!vendor) { setLoading(false); return; }
-      setVendorName(vendor.business_name);
+    if (!vendor) { setLoading(false); return; }
+    setVendorName(vendor.business_name);
+    setVendorId(vendor.id);
 
-      // Get hotels
-      const { data: hotelsData } = await supabase
-        .from("hotels")
-        .select("id, rating")
-        .eq("vendor_id", vendor.id);
+    const { data: hotelsData } = await supabase
+      .from("hotels")
+      .select("id, rating")
+      .eq("vendor_id", vendor.id);
 
-      const hotelIds = hotelsData?.map((h) => h.id) ?? [];
-      const ratings = hotelsData?.map((h) => h.rating).filter(Boolean) as number[];
-      const avgRating = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
+    const hotelIds = hotelsData?.map((h) => h.id) ?? [];
+    const ratings = hotelsData?.map((h) => h.rating).filter(Boolean) as number[];
+    const avgRating = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
 
-      // Get bookings for vendor's hotels
-      let bookings: Booking[] = [];
-      let revenue = 0;
-      if (hotelIds.length > 0) {
-        const { data: bookingData } = await supabase
-          .from("hotel_bookings")
-          .select("id, status, check_in, total_price, profiles(full_name), rooms(room_type)")
-          .in("hotel_id", hotelIds)
-          .order("created_at", { ascending: false })
-          .limit(5);
-        bookings = (bookingData as Booking[]) ?? [];
-        revenue = bookings.reduce((s, b) => s + b.total_price, 0);
-      }
+    let bookings: Booking[] = [];
+    let revenue = 0;
+    if (hotelIds.length > 0) {
+      const { data: bookingData } = await supabase
+        .from("hotel_bookings")
+        .select("id, status, check_in, total_price, profiles(full_name), rooms(room_type)")
+        .in("hotel_id", hotelIds)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      bookings = (bookingData as Booking[]) ?? [];
+      revenue = bookings.reduce((s, b) => s + b.total_price, 0);
+    }
 
-      setStats({
-        listings: hotelIds.length,
-        bookings: bookings.length,
-        revenue,
-        avgRating: Math.round(avgRating * 10) / 10,
-      });
-      setRecentBookings(bookings);
-      setLoading(false);
-    };
-    fetchData();
-  }, [user]);
+    setStats({ listings: hotelIds.length, bookings: bookings.length, revenue, avgRating: Math.round(avgRating * 10) / 10 });
+    setRecentBookings(bookings);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchData(); }, [user]);
+
+  const handleAddListing = async () => {
+    if (!vendorId || !formName.trim()) {
+      toast.error("Hotel name is required");
+      return;
+    }
+    setFormSaving(true);
+    const { error } = await supabase.from("hotels").insert({
+      vendor_id: vendorId,
+      name: formName,
+      city: formCity || null,
+      country: formCountry || null,
+      description: formDescription || null,
+    });
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Hotel listing added! 🏨");
+      setShowAddForm(false);
+      setFormName(""); setFormCity(""); setFormCountry(""); setFormDescription("");
+      setLoading(true);
+      await fetchData();
+    }
+    setFormSaving(false);
+  };
 
   const statCards = [
     { icon: Hotel, label: "Active Listings", value: stats.listings.toString() },
@@ -93,12 +131,10 @@ const VendorDashboard = () => {
       <main className="pt-24 pb-16 container mx-auto px-4">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-10 gap-4">
           <div>
-            <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">
-              {vendorName}
-            </h1>
+            <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">{vendorName}</h1>
             <p className="text-muted-foreground text-lg">Manage your properties and bookings</p>
           </div>
-          <Button variant="hero">
+          <Button variant="hero" onClick={() => setShowAddForm(true)}>
             <Plus className="h-4 w-4 mr-2" /> Add Listing
           </Button>
         </div>
@@ -109,7 +145,6 @@ const VendorDashboard = () => {
           </div>
         ) : (
           <>
-            {/* Stats Grid */}
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
               {statCards.map((s) => (
                 <div key={s.label} className="p-5 rounded-xl bg-card border border-border">
@@ -123,7 +158,6 @@ const VendorDashboard = () => {
               ))}
             </div>
 
-            {/* Recent Bookings */}
             <div className="rounded-xl bg-card border border-border p-6">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="font-display text-xl font-semibold">Recent Bookings</h2>
@@ -149,9 +183,7 @@ const VendorDashboard = () => {
                       </div>
                       <div className="text-right">
                         <div className="text-sm text-muted-foreground">{b.check_in}</div>
-                        <div className={`text-xs font-medium capitalize ${b.status === "confirmed" ? "text-success" : "text-warning"}`}>
-                          {b.status}
-                        </div>
+                        <div className={`text-xs font-medium capitalize ${b.status === "confirmed" ? "text-success" : "text-warning"}`}>{b.status}</div>
                       </div>
                     </div>
                   ))}
@@ -161,6 +193,43 @@ const VendorDashboard = () => {
           </>
         )}
       </main>
+
+      {/* Add Listing Dialog */}
+      <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Hotel</DialogTitle>
+            <DialogDescription>Enter the details for your new property listing.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <Label className="text-sm font-medium">Hotel Name *</Label>
+              <Input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Grand Palace Hotel" className="mt-1" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-sm font-medium">City</Label>
+                <Input value={formCity} onChange={(e) => setFormCity(e.target.value)} placeholder="Paris" className="mt-1" />
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Country</Label>
+                <Input value={formCountry} onChange={(e) => setFormCountry(e.target.value)} placeholder="France" className="mt-1" />
+              </div>
+            </div>
+            <div>
+              <Label className="text-sm font-medium">Description</Label>
+              <Textarea value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder="Describe your property..." className="mt-1" rows={3} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddForm(false)}>Cancel</Button>
+            <Button variant="hero" onClick={handleAddListing} disabled={formSaving}>
+              {formSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+              {formSaving ? "Adding..." : "Add Hotel"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
