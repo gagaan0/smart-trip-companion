@@ -39,9 +39,12 @@ const dayLabel = (dateStr: string, idx: number) => {
   return d.toLocaleDateString("en", { weekday: "short" });
 };
 
+interface HourlyEntry { time: string; temp: number; code: number }
+
 interface WeatherData {
   location: string;
   current: { temp: number; humidity: number; wind: number; visibility: number | null; code: number };
+  hourly: HourlyEntry[];
   daily: { date: string; tempMax: number; code: number }[];
 }
 
@@ -119,6 +122,24 @@ const WeatherPage = () => {
                 {data.current.visibility != null && (
                   <span className="flex items-center gap-1"><Eye className="h-4 w-4" /> {data.current.visibility} km</span>
                 )}
+              </div>
+            </div>
+
+            {/* Hourly */}
+            <h2 className="font-display text-xl font-semibold mb-4">Today's Hourly Breakdown</h2>
+            <div className="overflow-x-auto mb-8 -mx-4 px-4">
+              <div className="flex gap-2 pb-2" style={{ minWidth: "max-content" }}>
+                {data.hourly.map((h) => {
+                  const hw = getWeather(h.code);
+                  const HourIcon = hw.icon;
+                  return (
+                    <div key={h.time} className="flex flex-col items-center p-3 rounded-lg bg-card border border-border min-w-[4.5rem]">
+                      <span className="text-xs text-muted-foreground mb-1">{h.time}</span>
+                      <HourIcon className="h-5 w-5 text-primary mb-1" />
+                      <span className="font-display text-sm font-bold">{h.temp}°</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

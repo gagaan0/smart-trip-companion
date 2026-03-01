@@ -42,11 +42,18 @@ serve(async (req) => {
 
     const loc: GeoResult = geoData.results[0];
 
-    // 2. Fetch weather
+    // 2. Fetch weather (including hourly for today)
     const weatherRes = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,visibility&daily=temperature_2m_max,weather_code&timezone=auto&forecast_days=5`
+      `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,visibility&daily=temperature_2m_max,weather_code&hourly=temperature_2m,weather_code&timezone=auto&forecast_days=5`
     );
     const weather = await weatherRes.json();
+
+    // Extract today's hourly data (24 entries)
+    const hourly = weather.hourly.time.slice(0, 24).map((time: string, i: number) => ({
+      time: time.split("T")[1], // "HH:MM"
+      temp: Math.round(weather.hourly.temperature_2m[i]),
+      code: weather.hourly.weather_code[i],
+    }));
 
     const result = {
       location: `${loc.name}, ${loc.country}`,
@@ -57,6 +64,7 @@ serve(async (req) => {
         visibility: weather.current.visibility ? Math.round(weather.current.visibility / 1000) : null,
         code: weather.current.weather_code,
       },
+      hourly,
       daily: weather.daily.time.map((date: string, i: number) => ({
         date,
         tempMax: Math.round(weather.daily.temperature_2m_max[i]),
