@@ -1,57 +1,148 @@
+import { useState } from "react";
 import Navbar from "@/components/Navbar";
-import { Cloud, Droplets, Wind, Sun, Thermometer, Eye, MapPin } from "lucide-react";
+import { Cloud, Droplets, Wind, Sun, Thermometer, Eye, MapPin, CloudRain, CloudSnow, CloudFog, CloudLightning, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
-const forecast = [
-  { day: "Today", icon: Sun, temp: "28°C", desc: "Sunny", wind: "12 km/h", humidity: "45%" },
-  { day: "Tue", icon: Cloud, temp: "24°C", desc: "Cloudy", wind: "18 km/h", humidity: "60%" },
-  { day: "Wed", icon: Droplets, temp: "20°C", desc: "Rain", wind: "22 km/h", humidity: "80%" },
-  { day: "Thu", icon: Sun, temp: "26°C", desc: "Sunny", wind: "10 km/h", humidity: "50%" },
-  { day: "Fri", icon: Cloud, temp: "23°C", desc: "Partly Cloudy", wind: "15 km/h", humidity: "55%" },
-];
+// WMO weather codes to icon + description
+const weatherMap: Record<number, { icon: React.ElementType; desc: string }> = {
+  0: { icon: Sun, desc: "Clear sky" },
+  1: { icon: Sun, desc: "Mainly clear" },
+  2: { icon: Cloud, desc: "Partly cloudy" },
+  3: { icon: Cloud, desc: "Overcast" },
+  45: { icon: CloudFog, desc: "Foggy" },
+  48: { icon: CloudFog, desc: "Rime fog" },
+  51: { icon: Droplets, desc: "Light drizzle" },
+  53: { icon: Droplets, desc: "Drizzle" },
+  55: { icon: Droplets, desc: "Dense drizzle" },
+  61: { icon: CloudRain, desc: "Light rain" },
+  63: { icon: CloudRain, desc: "Rain" },
+  65: { icon: CloudRain, desc: "Heavy rain" },
+  71: { icon: CloudSnow, desc: "Light snow" },
+  73: { icon: CloudSnow, desc: "Snow" },
+  75: { icon: CloudSnow, desc: "Heavy snow" },
+  80: { icon: CloudRain, desc: "Rain showers" },
+  81: { icon: CloudRain, desc: "Moderate showers" },
+  82: { icon: CloudRain, desc: "Violent showers" },
+  95: { icon: CloudLightning, desc: "Thunderstorm" },
+  96: { icon: CloudLightning, desc: "Thunderstorm + hail" },
+  99: { icon: CloudLightning, desc: "Severe thunderstorm" },
+};
 
-const WeatherPage = () => (
-  <div className="min-h-screen bg-background">
-    <Navbar />
-    <main className="pt-24 pb-16 container mx-auto px-4 max-w-4xl">
-      <h1 className="font-display text-3xl font-bold mb-2">Weather</h1>
-      <p className="text-muted-foreground mb-8">Real-time weather for your destination</p>
+const getWeather = (code: number) => weatherMap[code] ?? { icon: Cloud, desc: "Cloudy" };
 
-      <div className="flex gap-3 mb-8 max-w-md">
-        <div className="relative flex-1">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Enter destination..." className="pl-10" defaultValue="Paris, France" />
-        </div>
-        <Button variant="hero">Search</Button>
-      </div>
+const dayLabel = (dateStr: string, idx: number) => {
+  if (idx === 0) return "Today";
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("en", { weekday: "short" });
+};
 
-      {/* Current */}
-      <div className="rounded-xl bg-gradient-hero p-8 mb-8 text-center">
-        <Sun className="h-16 w-16 text-secondary mx-auto mb-3" />
-        <div className="font-display text-6xl font-bold text-primary-foreground mb-1">28°C</div>
-        <div className="text-primary-foreground/80 text-lg mb-4">Sunny · Paris, France</div>
-        <div className="flex justify-center gap-8 text-primary-foreground/70 text-sm">
-          <span className="flex items-center gap-1"><Wind className="h-4 w-4" /> 12 km/h</span>
-          <span className="flex items-center gap-1"><Droplets className="h-4 w-4" /> 45%</span>
-          <span className="flex items-center gap-1"><Eye className="h-4 w-4" /> 10 km</span>
-        </div>
-      </div>
+interface WeatherData {
+  location: string;
+  current: { temp: number; humidity: number; wind: number; visibility: number | null; code: number };
+  daily: { date: string; tempMax: number; code: number }[];
+}
 
-      {/* Forecast */}
-      <h2 className="font-display text-xl font-semibold mb-4">5-Day Forecast</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {forecast.map((f) => (
-          <div key={f.day} className="p-4 rounded-xl bg-card border border-border text-center">
-            <div className="text-sm font-medium text-muted-foreground mb-2">{f.day}</div>
-            <f.icon className="h-8 w-8 text-primary mx-auto mb-2" />
-            <div className="font-display text-xl font-bold">{f.temp}</div>
-            <div className="text-xs text-muted-foreground">{f.desc}</div>
+const WeatherPage = () => {
+  const [city, setCity] = useState("Paris");
+  const [data, setData] = useState<WeatherData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  const fetchWeather = async () => {
+    if (!city.trim()) return;
+    setLoading(true);
+    try {
+      const { data: res, error } = await supabase.functions.invoke("weather", {
+        body: { city: city.trim() },
+      });
+      if (error) throw error;
+      if (res.error) throw new Error(res.error);
+      setData(res);
+    } catch (e: any) {
+      toast({ title: "Weather lookup failed", description: e.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const current = data ? getWeather(data.current.code) : null;
+  const CurrentIcon = current?.icon ?? Sun;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <main className="pt-24 pb-16 container mx-auto px-4 max-w-4xl">
+        <h1 className="font-display text-3xl font-bold mb-2">Weather</h1>
+        <p className="text-muted-foreground mb-8">Real-time weather for your destination</p>
+
+        <form
+          onSubmit={(e) => { e.preventDefault(); fetchWeather(); }}
+          className="flex gap-3 mb-8 max-w-md"
+        >
+          <div className="relative flex-1">
+            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Enter destination..."
+              className="pl-10"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+            />
           </div>
-        ))}
-      </div>
-    </main>
-  </div>
-);
+          <Button variant="hero" type="submit" disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
+          </Button>
+        </form>
+
+        {!data && !loading && (
+          <div className="text-center py-16 text-muted-foreground">
+            Search for a city to see real-time weather data.
+          </div>
+        )}
+
+        {data && (
+          <>
+            {/* Current */}
+            <div className="rounded-xl bg-gradient-hero p-8 mb-8 text-center">
+              <CurrentIcon className="h-16 w-16 text-secondary mx-auto mb-3" />
+              <div className="font-display text-6xl font-bold text-primary-foreground mb-1">
+                {data.current.temp}°C
+              </div>
+              <div className="text-primary-foreground/80 text-lg mb-4">
+                {current?.desc} · {data.location}
+              </div>
+              <div className="flex justify-center gap-8 text-primary-foreground/70 text-sm">
+                <span className="flex items-center gap-1"><Wind className="h-4 w-4" /> {data.current.wind} km/h</span>
+                <span className="flex items-center gap-1"><Droplets className="h-4 w-4" /> {data.current.humidity}%</span>
+                {data.current.visibility != null && (
+                  <span className="flex items-center gap-1"><Eye className="h-4 w-4" /> {data.current.visibility} km</span>
+                )}
+              </div>
+            </div>
+
+            {/* Forecast */}
+            <h2 className="font-display text-xl font-semibold mb-4">5-Day Forecast</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {data.daily.map((d, i) => {
+                const w = getWeather(d.code);
+                const DayIcon = w.icon;
+                return (
+                  <div key={d.date} className="p-4 rounded-xl bg-card border border-border text-center">
+                    <div className="text-sm font-medium text-muted-foreground mb-2">{dayLabel(d.date, i)}</div>
+                    <DayIcon className="h-8 w-8 text-primary mx-auto mb-2" />
+                    <div className="font-display text-xl font-bold">{d.tempMax}°C</div>
+                    <div className="text-xs text-muted-foreground">{w.desc}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+};
 
 export default WeatherPage;
