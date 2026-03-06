@@ -50,7 +50,8 @@ const App = () => (
             <Route path="/customer/billing" element={<ProtectedRoute requiredRole="customer"><BillingPage /></ProtectedRoute>} />
             <Route path="/customer/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/customer/trips" element={<ProtectedRoute requiredRole="customer"><TripsPage /></ProtectedRoute>} />
-            <Route path="/customer/weather" element={<ProtectedRoute requiredRole="customer"><WeatherPage /></ProtectedRoute>} />
+            <Route path="/customer/weather" element={<WeatherPage />} />
+            <Route path="/weather" element={<WeatherPage />} />
             <Route path="/customer/emergency" element={<ProtectedRoute requiredRole="customer"><EmergencyPage /></ProtectedRoute>} />
             <Route path="/customer/assistant" element={<ProtectedRoute requiredRole="customer"><AssistantPage /></ProtectedRoute>} />
             <Route path="/vendor/dashboard" element={<ProtectedRoute requiredRole="vendor"><VendorDashboard /></ProtectedRoute>} />
