@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Navbar from "@/components/Navbar";
-import { Cloud, Droplets, Wind, Sun, Thermometer, Eye, MapPin, CloudRain, CloudSnow, CloudFog, CloudLightning, Loader2 } from "lucide-react";
+import { Cloud, Droplets, Wind, Sun, Thermometer, Eye, MapPin, CloudRain, CloudSnow, CloudFog, CloudLightning, Loader2, Backpack, Umbrella, Shirt, Snowflake, Glasses, ShieldAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -48,6 +48,110 @@ interface WeatherData {
   daily: { date: string; tempMax: number; code: number }[];
 }
 
+interface PackingTip {
+  icon: React.ElementType;
+  title: string;
+  items: string[];
+  color: string;
+}
+
+const getPackingTips = (data: WeatherData): PackingTip[] => {
+  const tips: PackingTip[] = [];
+  const temps = data.daily.map(d => d.tempMax);
+  const codes = data.daily.map(d => d.code);
+  const minTemp = Math.min(...temps);
+  const maxTemp = Math.max(...temps);
+  const hasRain = codes.some(c => [51,53,55,61,63,65,80,81,82].includes(c));
+  const hasSnow = codes.some(c => [71,73,75].includes(c));
+  const hasStorm = codes.some(c => [95,96,99].includes(c));
+  const hasSun = codes.some(c => [0,1].includes(c));
+  const isWindy = data.current.wind > 30;
+
+  // Clothing based on temperature
+  if (minTemp <= 5) {
+    tips.push({
+      icon: Snowflake,
+      title: "Cold Weather Gear",
+      items: ["Heavy winter coat", "Thermal layers & fleece", "Warm hat, gloves & scarf", "Insulated waterproof boots"],
+      color: "text-blue-500",
+    });
+  } else if (minTemp <= 15) {
+    tips.push({
+      icon: Shirt,
+      title: "Layered Clothing",
+      items: ["Light jacket or sweater", "Long pants & closed shoes", "A warm layer for evenings", "Light scarf for wind"],
+      color: "text-amber-500",
+    });
+  } else {
+    tips.push({
+      icon: Shirt,
+      title: "Warm Weather Essentials",
+      items: ["Light breathable fabrics", "Shorts & sandals", "Comfortable walking shoes", "Light cardigan for AC"],
+      color: "text-emerald-500",
+    });
+  }
+
+  // Rain gear
+  if (hasRain || hasStorm) {
+    tips.push({
+      icon: Umbrella,
+      title: "Rain Protection",
+      items: [
+        "Compact travel umbrella",
+        "Waterproof jacket or poncho",
+        "Water-resistant bag cover",
+        ...(hasStorm ? ["Avoid outdoor plans during storms"] : []),
+      ],
+      color: "text-sky-500",
+    });
+  }
+
+  // Snow gear
+  if (hasSnow) {
+    tips.push({
+      icon: Snowflake,
+      title: "Snow Preparedness",
+      items: ["Waterproof snow boots", "Hand & toe warmers", "Anti-slip shoe grips", "Moisture-wicking base layers"],
+      color: "text-indigo-400",
+    });
+  }
+
+  // Sun protection
+  if (hasSun && maxTemp > 20) {
+    tips.push({
+      icon: Glasses,
+      title: "Sun Protection",
+      items: ["Sunscreen SPF 50+", "UV-blocking sunglasses", "Wide-brim hat", "Reusable water bottle"],
+      color: "text-yellow-500",
+    });
+  }
+
+  // Wind advisory
+  if (isWindy) {
+    tips.push({
+      icon: Wind,
+      title: "Wind Advisory",
+      items: ["Windbreaker jacket", "Secure loose items", "Avoid lightweight umbrellas", "Hair ties & clips"],
+      color: "text-slate-500",
+    });
+  }
+
+  // General travel tips always
+  tips.push({
+    icon: Backpack,
+    title: "Travel Essentials",
+    items: [
+      "Travel documents & copies",
+      "Phone charger & power bank",
+      "Basic first aid kit",
+      maxTemp > 25 ? "Electrolyte packets for heat" : "Hot drink thermos",
+    ],
+    color: "text-primary",
+  });
+
+  return tips;
+};
+
 const WeatherPage = () => {
   const [city, setCity] = useState("Paris");
   const [data, setData] = useState<WeatherData | null>(null);
@@ -73,6 +177,7 @@ const WeatherPage = () => {
 
   const current = data ? getWeather(data.current.code) : null;
   const CurrentIcon = current?.icon ?? Sun;
+  const packingTips = useMemo(() => data ? getPackingTips(data) : [], [data]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -145,7 +250,7 @@ const WeatherPage = () => {
 
             {/* Forecast */}
             <h2 className="font-display text-xl font-semibold mb-4">5-Day Forecast</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
               {data.daily.map((d, i) => {
                 const w = getWeather(d.code);
                 const DayIcon = w.icon;
@@ -155,6 +260,33 @@ const WeatherPage = () => {
                     <DayIcon className="h-8 w-8 text-primary mx-auto mb-2" />
                     <div className="font-display text-xl font-bold">{d.tempMax}°C</div>
                     <div className="text-xs text-muted-foreground">{w.desc}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Packing Tips */}
+            <h2 className="font-display text-xl font-semibold mb-4 flex items-center gap-2">
+              <Backpack className="h-5 w-5 text-primary" />
+              Packing Recommendations
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {packingTips.map((tip) => {
+                const TipIcon = tip.icon;
+                return (
+                  <div key={tip.title} className="rounded-xl bg-card border border-border p-5">
+                    <div className="flex items-center gap-2 mb-3">
+                      <TipIcon className={`h-5 w-5 ${tip.color}`} />
+                      <h3 className="font-display font-semibold text-sm">{tip.title}</h3>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {tip.items.map((item, i) => (
+                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary/40 shrink-0" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 );
               })}
