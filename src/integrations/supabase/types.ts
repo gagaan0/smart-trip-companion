@@ -116,6 +116,27 @@ export type Database = {
           },
         ]
       }
+      favorite_destinations: {
+        Row: {
+          city_name: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          city_name: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          city_name?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       hotel_bookings: {
         Row: {
           check_in: string
