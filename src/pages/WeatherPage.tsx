@@ -161,6 +161,18 @@ const WeatherPage = () => {
   const { user } = useAuth();
   const [favorites, setFavorites] = useState<{ id: string; city_name: string }[]>([]);
   const [favLoading, setFavLoading] = useState(false);
+  const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
+
+  const toggleChecked = (key: string) => {
+    setCheckedItems(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  };
+
+  // Reset checks when destination changes
+  useEffect(() => { setCheckedItems(new Set()); }, [data?.location]);
 
   // Load favorites
   useEffect(() => {
