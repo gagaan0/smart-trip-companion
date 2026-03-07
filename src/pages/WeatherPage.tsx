@@ -432,20 +432,34 @@ ${tips.map(t => `<h2>${t.title}</h2><ul>${t.items.map(item => {
             </div>
 
             {/* Packing Tips */}
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                <Backpack className="h-5 w-5 text-primary" />
-                Packing Recommendations
-              </h2>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => handlePrint(data, packingTips)}>
-                  <Printer className="h-4 w-4 mr-1.5" /> Print
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleDownload(data, packingTips)}>
-                  <Download className="h-4 w-4 mr-1.5" /> Download
-                </Button>
-              </div>
-            </div>
+            {/* Progress */}
+            {(() => {
+              const total = packingTips.reduce((n, t) => n + t.items.length, 0);
+              const done = checkedItems.size;
+              const pct = total ? Math.round((done / total) * 100) : 0;
+              return (
+                <div className="mb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h2 className="font-display text-xl font-semibold flex items-center gap-2">
+                      <Backpack className="h-5 w-5 text-primary" />
+                      Packing Checklist
+                      <span className="text-sm font-normal text-muted-foreground ml-1">{done}/{total}</span>
+                    </h2>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={handlePrint}>
+                        <Printer className="h-4 w-4 mr-1.5" /> Print
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={handleDownload}>
+                        <Download className="h-4 w-4 mr-1.5" /> Download
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
+                    <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })()}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {packingTips.map((tip) => {
                 const TipIcon = tip.icon;
@@ -456,12 +470,22 @@ ${tips.map(t => `<h2>${t.title}</h2><ul>${t.items.map(item => {
                       <h3 className="font-display font-semibold text-sm">{tip.title}</h3>
                     </div>
                     <ul className="space-y-1.5">
-                      {tip.items.map((item, i) => (
-                        <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                          <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary/40 shrink-0" />
-                          {item}
-                        </li>
-                      ))}
+                      {tip.items.map((item) => {
+                        const key = `${tip.title}-${item}`;
+                        const checked = checkedItems.has(key);
+                        return (
+                          <li
+                            key={key}
+                            onClick={() => toggleChecked(key)}
+                            className={`text-sm flex items-center gap-2 cursor-pointer select-none rounded px-1 py-0.5 hover:bg-muted/50 transition-colors ${checked ? "text-muted-foreground line-through" : "text-foreground"}`}
+                          >
+                            <span className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors ${checked ? "bg-primary border-primary text-primary-foreground" : "border-border"}`}>
+                              {checked && <span className="text-[10px]">✓</span>}
+                            </span>
+                            {item}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 );
