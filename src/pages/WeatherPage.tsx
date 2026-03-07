@@ -292,22 +292,25 @@ ${tips.map(t => `<h2>${t.title}</h2><ul>${t.items.map(item => {
 </body></html>`;
   }, []);
 
-  const handlePrint = useCallback((wd: WeatherData, tips: PackingTip[]) => {
+  const handlePrint = useCallback(() => {
+    if (!data) return;
     const w = window.open("", "_blank");
     if (!w) return;
-    w.document.write(buildChecklistHtml(wd, tips));
+    w.document.write(buildChecklistHtml(data, packingTips, checkedItems));
     w.document.close();
     setTimeout(() => w.print(), 300);
-  }, [buildChecklistHtml]);
+  }, [buildChecklistHtml, data, packingTips, checkedItems]);
 
-  const handleDownload = useCallback((wd: WeatherData, tips: PackingTip[]) => {
-    const blob = new Blob([buildChecklistHtml(wd, tips)], { type: "text/html" });
+  const handleDownload = useCallback(() => {
+    if (!data) return;
+    const blob = new Blob([buildChecklistHtml(data, packingTips, checkedItems)], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `packing-checklist-${wd.location.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase()}.html`;
+    a.download = `packing-checklist-${data.location.replace(/[^a-zA-Z0-9]/g, "-").toLowerCase()}.html`;
     a.click();
     URL.revokeObjectURL(url);
+  }, [buildChecklistHtml, data, packingTips, checkedItems]);
   }, [buildChecklistHtml]);
 
   return (
