@@ -1,10 +1,11 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import Navbar from "@/components/Navbar";
-import { Cloud, Droplets, Wind, Sun, Thermometer, Eye, MapPin, CloudRain, CloudSnow, CloudFog, CloudLightning, Loader2, Backpack, Umbrella, Shirt, Snowflake, Glasses, ShieldAlert, Printer, Download } from "lucide-react";
+import { Cloud, Droplets, Wind, Sun, Thermometer, Eye, MapPin, CloudRain, CloudSnow, CloudFog, CloudLightning, Loader2, Backpack, Umbrella, Shirt, Snowflake, Glasses, ShieldAlert, Printer, Download, Heart, Star } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 // WMO weather codes to icon + description
 const weatherMap: Record<number, { icon: React.ElementType; desc: string }> = {
@@ -157,6 +158,75 @@ const WeatherPage = () => {
   const [data, setData] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+  const [favorites, setFavorites] = useState<{ id: string; city_name: string }[]>([]);
+  const [favLoading, setFavLoading] = useState(false);
+
+  // Load favorites
+  useEffect(() => {
+    if (!user) { setFavorites([]); return; }
+    const load = async () => {
+      const { data: rows } = await supabase
+        .from("favorite_destinations")
+        .select("id, city_name")
+        .order("created_at", { ascending: false });
+      if (rows) setFavorites(rows);
+    };
+    load();
+  }, [user]);
+
+  const isFavorite = useMemo(
+    () => data ? favorites.some(f => f.city_name.toLowerCase() === data.location.toLowerCase()) : false,
+    [favorites, data]
+  );
+
+  const toggleFavorite = async () => {
+    if (!user || !data) return;
+    setFavLoading(true);
+    try {
+      if (isFavorite) {
+        const fav = favorites.find(f => f.city_name.toLowerCase() === data.location.toLowerCase());
+        if (fav) {
+          await supabase.from("favorite_destinations").delete().eq("id", fav.id);
+          setFavorites(prev => prev.filter(f => f.id !== fav.id));
+          toast({ title: "Removed from favorites" });
+        }
+      } else {
+        const { data: row, error } = await supabase
+          .from("favorite_destinations")
+          .insert({ user_id: user.id, city_name: data.location })
+          .select("id, city_name")
+          .single();
+        if (error) throw error;
+        setFavorites(prev => [row, ...prev]);
+        toast({ title: "Added to favorites!" });
+      }
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    } finally {
+      setFavLoading(false);
+    }
+  };
+
+  const searchFavorite = (cityName: string) => {
+    setCity(cityName);
+    // Trigger search immediately
+    setTimeout(async () => {
+      setLoading(true);
+      try {
+        const { data: res, error } = await supabase.functions.invoke("weather", {
+          body: { city: cityName },
+        });
+        if (error) throw error;
+        if (res.error) throw new Error(res.error);
+        setData(res);
+      } catch (e: any) {
+        toast({ title: "Weather lookup failed", description: e.message, variant: "destructive" });
+      } finally {
+        setLoading(false);
+      }
+    }, 0);
+  };
 
   const fetchWeather = async () => {
     if (!city.trim()) return;
@@ -243,6 +313,27 @@ ${tips.map(t => `<h2>${t.title}</h2><ul>${t.items.map(i => `<li>${i}</li>`).join
           </Button>
         </form>
 
+        {/* Favorite destinations */}
+        {user && favorites.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
+              <Star className="h-3.5 w-3.5" /> Saved Destinations
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {favorites.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => searchFavorite(f.city_name)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium hover:bg-primary/20 transition-colors"
+                >
+                  <MapPin className="h-3 w-3" />
+                  {f.city_name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {!data && !loading && (
           <div className="text-center py-16 text-muted-foreground">
             Search for a city to see real-time weather data.
@@ -252,7 +343,18 @@ ${tips.map(t => `<h2>${t.title}</h2><ul>${t.items.map(i => `<li>${i}</li>`).join
         {data && (
           <>
             {/* Current */}
-            <div className="rounded-xl bg-gradient-hero p-8 mb-8 text-center">
+            <div className="rounded-xl bg-gradient-hero p-8 mb-8 text-center relative">
+              {user && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="absolute top-4 right-4 text-primary-foreground/70 hover:text-primary-foreground hover:bg-white/10"
+                  onClick={toggleFavorite}
+                  disabled={favLoading}
+                >
+                  <Heart className={`h-5 w-5 ${isFavorite ? "fill-current text-red-400" : ""}`} />
+                </Button>
+              )}
               <CurrentIcon className="h-16 w-16 text-secondary mx-auto mb-3" />
               <div className="font-display text-6xl font-bold text-primary-foreground mb-1">
                 {data.current.temp}°C
