@@ -24,6 +24,7 @@ const Navbar = () => {
     : [
         { to: "/", label: "Home" },
         { to: "/customer/dashboard", label: "Explore" },
+        { to: "/customer/weather", label: "Weather" },
         { to: "/vendor/dashboard", label: "For Vendors" },
       ];
 
