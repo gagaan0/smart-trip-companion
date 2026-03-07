@@ -311,7 +311,7 @@ ${tips.map(t => `<h2>${t.title}</h2><ul>${t.items.map(item => {
     a.click();
     URL.revokeObjectURL(url);
   }, [buildChecklistHtml, data, packingTips, checkedItems]);
-  }, [buildChecklistHtml]);
+  
 
   return (
     <div className="min-h-screen bg-background">
